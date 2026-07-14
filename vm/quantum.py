@@ -66,12 +66,43 @@ class QuantumEngine:
             self.resolve(b)
         )
 
-
-    def run(self):
+    def measure(self, target):
 
         self.circuit.measure_all()
 
-        result=AerSimulator().run(
+
+        result = AerSimulator().run(
+            self.circuit,
+            shots=1
+        ).result()
+
+
+        counts = result.get_counts()
+
+
+        value = list(
+            counts.keys()
+        )[0]
+
+
+        # 문자열 비트 변환
+        return int(value[-1])
+
+    def run(self):
+
+        if self.circuit is None:
+
+            print(
+                "No quantum circuit."
+            )
+
+            return {}
+
+
+        self.circuit.measure_all()
+
+
+        result = AerSimulator().run(
             self.circuit,
             shots=1024
         ).result()

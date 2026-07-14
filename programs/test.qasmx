@@ -1,0 +1,21 @@
+MOV R0 10
+
+MOV R1 20
+
+ADD R0 R1
+
+
+CMP R0 30
+
+JE SUCCESS
+
+
+HALT
+
+
+
+SUCCESS:
+
+MOV R2 100
+
+HALT

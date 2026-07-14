@@ -2,23 +2,29 @@ from vm.instruction import Opcode
 from vm.registers import Registers
 from vm.memory import Memory
 from vm.quantum import QuantumEngine
-
+from vm.stack import Stack
 
 
 class CPU:
 
-
     def __init__(self):
 
         self.registers = Registers()
+
         self.memory = Memory()
+
         self.quantum = QuantumEngine()
 
 
+        self.stack = Stack()
+
+
         self.program=[]
-        self.labels = {}
+
+        self.labels={}
 
         self.pc=0
+
         self.flag=False
 
 
@@ -33,14 +39,16 @@ class CPU:
 
         inst=self.program[self.pc]
 
-
         op=inst.opcode
 
-
         print(
-            f"[{self.pc}] {op.name} {inst.args}"
+            f"[{self.pc}]",
+            op.name,
+            *[
+                x.value
+                for x in inst.args
+            ]
         )
-
 
         # -----------------
         # Classical
@@ -48,54 +56,56 @@ class CPU:
 
         if op == Opcode.MOV:
 
-            reg=inst.args[0]
+            dest=inst.args[0].value
 
-            value=int(
-                inst.args[1]
+            value=inst.args[1].resolve(
+                self
             )
 
             self.registers.write(
-                reg,
+                dest,
                 value
             )
 
 
-
         elif op == Opcode.ADD:
 
-            reg=inst.args[0]
+            dest=inst.args[0].value
 
-            value=int(
-                inst.args[1]
+            value=inst.args[1].resolve(
+                self
             )
 
-            old=self.registers.read(reg)
-
+            result=(
+                self.registers.read(dest)
+                +
+                value
+            )
 
             self.registers.write(
-                reg,
-                old+value
+                dest,
+                result
             )
-
 
 
         elif op == Opcode.SUB:
 
-            reg=inst.args[0]
+            dest=inst.args[0].value
 
-            value=int(
-                inst.args[1]
+            value=inst.args[1].resolve(
+                self
             )
 
-
-            old=self.registers.read(reg)
-
+            result=(
+                self.registers.read(dest)
+                -
+                value
+            )
 
             self.registers.write(
-                reg,
-                old-value
+                dest,
+                result
             )
-
 
 
         # -----------------
@@ -177,63 +187,66 @@ class CPU:
 
 
 
-        elif op == Opcode.RUN:
+        elif op == Opcode.QRUN:
 
-            result=self.quantum.run()
+            result = self.quantum.run()
 
-            print(result)
+            print(
+                "Quantum Result:",
+                result
+            )
 
+        elif op == Opcode.MEASURE:
+
+            qubit = inst.args[0]
+            register = inst.args[1]
+
+            value = self.quantum.measure(
+                qubit
+            )
+
+            self.registers.write(
+                register,
+                value
+            )
+
+            print(
+                f"MEASURE {qubit} -> {register} = {value}"
+            )
+
+        elif op == Opcode.HALT:
+
+            self.running=False
+
+            return
+        
         elif op == Opcode.CMP:
 
 
-            left=inst.args[0]
+            a=inst.args[0].resolve(
+                self
+            )
 
-            right=inst.args[1]
-
-
-            if left.startswith("R"):
-
-                left_value=self.registers.read(
-                    left
-                )
-
-            else:
-
-                left_value=int(left)
-
-
-
-            if right.startswith("R"):
-
-                right_value=self.registers.read(
-                    right
-                )
-
-            else:
-
-                right_value=int(right)
-
+            b=inst.args[1].resolve(
+                self
+            )
 
 
             self.flag = (
-                left_value == right_value
+                a == b
             )
 
         elif op == Opcode.JMP:
 
-
-            label=inst.args[0]
-
-
+            label=inst.args[0].value
             self.pc = self.labels[label]
-
 
             return
 
         elif op == Opcode.JE:
 
 
-            label=inst.args[0]
+            label=inst.args[0].value
 
 
             if self.flag:
@@ -241,6 +254,86 @@ class CPU:
                 self.pc=self.labels[label]
 
                 return
+            
+        elif op == Opcode.CALL:
+
+                label = inst.args[0].value
+
+                # 다음 명령 주소 저장
+                self.stack.push(
+                    self.pc + 1
+                )
+
+                self.pc = self.labels[label]
+
+                return
+
+        elif op == Opcode.RET:
+
+            address = self.stack.pop()
+            self.pc = address
+
+            return
+
+        elif op == Opcode.PUSH:
+
+            value=inst.args[0].resolve(
+                self
+            )
+
+            self.stack.push(
+                value
+            )
+        
+        elif op == Opcode.POP:
+
+            reg=inst.args[0].value
+            value=self.stack.pop()
+
+            self.registers.write(
+                reg,
+                value
+            )
+        
+        elif op == Opcode.ENTER:
+
+            size=int(
+                inst.args[0]
+            )
+
+            # 이전 BP 저장
+            self.stack.push(
+                self.registers.read("BP")
+            )
+
+            # 현재 SP 저장
+            self.registers.write(
+                "BP",
+                self.stack.size()
+            )
+
+            # local variable 공간 생성
+            for i in range(size):
+
+                self.stack.push(0)
+
+        elif op == Opcode.LEAVE:
+
+            bp=self.registers.read(
+                "BP"
+            )
+
+            while self.stack.size() > bp:
+
+                self.stack.pop()
+
+
+            old_bp=self.stack.pop()
+
+            self.registers.write(
+                "BP",
+                old_bp
+            )
 
         self.pc+=1
 
@@ -248,6 +341,13 @@ class CPU:
 
     def run(self):
 
-        while self.pc < len(self.program):
+        self.running=True
+
+
+        while (
+            self.running
+            and
+            self.pc < len(self.program)
+        ):
 
             self.step()

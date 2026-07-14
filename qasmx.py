@@ -1,15 +1,13 @@
 from assembler.lexer import Lexer
 from assembler.parser import Parser
+from assembler.compiler import compile
 
+from vm.loader import BinaryReader
 from vm.cpu import CPU
 
-
-
 source = open(
-    "programs/hello.qasmx"
+    "programs/test.qasmx"
 ).read()
-
-
 
 lexer = Lexer()
 
@@ -17,22 +15,15 @@ tokens = lexer.tokenize(
     source
 )
 
-
-
 parser = Parser()
 
 program = parser.parse(
     tokens
 )
 
-
-
 cpu = CPU()
 
-cpu.load(
+compile(
     program,
-    parser.labels
+    "program.qxb"
 )
-
-
-cpu.run()

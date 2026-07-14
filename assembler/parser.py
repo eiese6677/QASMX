@@ -2,8 +2,7 @@ from vm.instruction import (
     Opcode,
     Instruction
 )
-
-
+from vm.operand import Operand
 
 class Parser:
 
@@ -36,11 +35,16 @@ class Parser:
 
             if parts[0].endswith(":"):
                 continue
+            
+            args = [
+                Operand(x)
+                for x in parts[1:]
+            ]
 
             program.append(
                 Instruction(
                     Opcode[parts[0]],
-                    parts[1:],
+                    args,
                     item["line"]
                 )
             )

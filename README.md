@@ -1,75 +1,209 @@
 # QASMX
 
-**QASMX (Quantum Assembly Extended)** 는 클래식 CPU와 양자 프로세서를 결합한 하이브리드 양자 컴퓨팅 어셈블리 언어이다.
+**QASMX (Quantum Assembly Extended)** is a hybrid quantum-classical assembly language and virtual machine.
 
-QASMX 프로그램은 일반적인 CPU 명령어와 양자 회로 명령어를 하나의 언어에서 사용할 수 있다.
+QASMX combines a classical CPU architecture with a quantum execution engine based on Qiskit.
 
-## Architecture
+It provides:
+
+- Assembly-like syntax
+- Virtual CPU
+- Registers and memory
+- Stack-based function calls
+- Quantum circuit instructions
+- Binary executable format
+- Command line tools
+
+---
+
+# Architecture
+
+             QASMX Source
+                (.qasmx)
+
+                   |
+                   v
+
+              Assembler
+
+                   |
+                   v
+
+                (.qxb)
+
+                   |
+                   v
+
+               Loader
+
+                   |
+                   v
+
+                CPU VM
+
+          +----------------+
+
+          | Classical CPU  |
+          |                |
+          | Registers      |
+          | Memory         |
+          | Stack          |
+          | Flow Control   |
+
+          +----------------+
+
+                   |
+
+          +----------------+
+
+          | Quantum Engine |
+          |                |
+          | Qubit Register |
+          | Gates          |
+          | Measurement    |
+
+          +----------------+
+
+---
+
+# Installation
+
+Development mode:
+
+```bash
+pip install -e .
+````
+
+After installation:
+
+```bash
+qasmx
+```
+
+---
+
+# CLI
+
+## Build
+
+Compile QASMX source into binary:
+
+```bash
+qasmx build program.qasmx
+```
+
+Output:
 
 ```
-        QASMX Source
-        (.qasmx)
-             |
-             v
-          Lexer
-             |
-             v
-          Parser
-             |
-             v
-      Instruction List
-             |
-             v
-            CPU
-       +-------------+
-       |             |
- Classical CPU    QPU
- Registers        Qiskit
- Memory           Circuit
+program.qxb
+```
+
+---
+
+## Run
+
+Execute binary program:
+
+```bash
+qasmx run program.qxb
 ```
 
 ---
 
 # Syntax
 
-기본 형식:
+Basic format:
 
 ```asm
 COMMAND ARG1 ARG2 ...
 ```
 
-주석:
+Comments:
 
 ```asm
-; 이것은 주석입니다
+; comment
 ```
 
 ---
 
 # Registers
 
-QASMX는 기본적으로 4개의 클래식 레지스터를 제공한다.
+## General Registers
 
-| 레지스터 | 설명      |
-| ---- | ------- |
-| R0   | 범용 레지스터 |
-| R1   | 범용 레지스터 |
-| R2   | 범용 레지스터 |
-| R3   | 범용 레지스터 |
+| Register | Description     |
+| -------- | --------------- |
+| R0       | General purpose |
+| R1       | General purpose |
+| R2       | General purpose |
+| R3       | General purpose |
 
-예:
+---
+
+## Special Registers
+
+| Register | Description     |
+| -------- | --------------- |
+| SP       | Stack Pointer   |
+| BP       | Base Pointer    |
+| PC       | Program Counter |
+
+---
+
+# Operand System
+
+QASMX supports multiple operand types.
+
+## Immediate
 
 ```asm
 MOV R0 10
+```
+
+Value:
+
+```
+10
+```
+
+---
+
+## Register
+
+```asm
+ADD R0 R1
+```
+
+Uses:
+
+```
+R1 value
+```
+
+---
+
+## Label
+
+```asm
+JMP LOOP
+```
+
+---
+
+## Qubit
+
+```asm
+H q[0]
 ```
 
 ---
 
 # Classical Instructions
 
+---
+
 ## MOV
 
-값을 레지스터에 저장한다.
+Move value.
 
 Syntax:
 
@@ -83,7 +217,7 @@ Example:
 MOV R0 100
 ```
 
-결과:
+Result:
 
 ```
 R0 = 100
@@ -93,101 +227,64 @@ R0 = 100
 
 ## ADD
 
-레지스터 값에 값을 더한다.
+Addition.
 
 Syntax:
 
 ```asm
-ADD REGISTER VALUE
+ADD DEST SOURCE
 ```
 
-Example:
+Examples:
 
 ```asm
-MOV R0 10
-ADD R0 5
+ADD R0 10
 ```
 
-결과:
+or
 
-```
-R0 = 15
+```asm
+ADD R0 R1
 ```
 
 ---
 
 ## SUB
 
-레지스터 값에서 값을 뺀다.
+Subtraction.
 
-Syntax:
-
-```asm
-SUB REGISTER VALUE
-```
-
-Example:
+Examples:
 
 ```asm
-MOV R0 10
-SUB R0 3
+SUB R0 5
 ```
 
-결과:
+or
 
-```
-R0 = 7
+```asm
+SUB R0 R1
 ```
 
 ---
 
 # Memory Instructions
 
-## STORE
+## LOAD
 
-레지스터 값을 메모리에 저장한다.
-
-Syntax:
+Load from memory.
 
 ```asm
-STORE ADDRESS REGISTER
-```
-
-Example:
-
-```asm
-MOV R0 42
-STORE 0 R0
-```
-
-결과:
-
-```
-Memory[0] = 42
+LOAD R0 0
 ```
 
 ---
 
-## LOAD
+## STORE
 
-메모리 값을 레지스터로 가져온다.
-
-Syntax:
+Store to memory.
 
 ```asm
-LOAD REGISTER ADDRESS
-```
-
-Example:
-
-```asm
-LOAD R1 0
-```
-
-결과:
-
-```
-R1 = Memory[0]
+STORE 0 R0
 ```
 
 ---
@@ -196,61 +293,29 @@ R1 = Memory[0]
 
 ## Label
 
-프로그램 위치에 이름을 붙인다.
-
-Syntax:
-
-```asm
-LABEL:
-```
-
-Example:
+Create jump target.
 
 ```asm
 LOOP:
-
-ADD R0 1
 ```
 
 ---
 
 ## CMP
 
-두 값을 비교한다.
-
-Syntax:
-
-```asm
-CMP VALUE1 VALUE2
-```
-
-비교 결과는 CPU Flag에 저장된다.
-
-Example:
+Compare values.
 
 ```asm
 CMP R0 10
 ```
 
-동작:
-
-```
-R0 == 10 ?
-```
+Sets CPU flag.
 
 ---
 
 ## JMP
 
-무조건 지정한 Label로 이동한다.
-
-Syntax:
-
-```asm
-JMP LABEL
-```
-
-Example:
+Unconditional jump.
 
 ```asm
 JMP LOOP
@@ -260,39 +325,130 @@ JMP LOOP
 
 ## JE
 
-비교 결과가 참일 경우 이동한다.
+Jump if equal.
+
+```asm
+CMP R0 10
+JE SUCCESS
+```
+
+---
+
+# Functions
+
+QASMX supports stack based function calls.
+
+---
+
+## CALL
+
+Call function.
+
+```asm
+CALL FUNCTION
+```
+
+---
+
+## RET
+
+Return.
+
+```asm
+RET
+```
+
+---
+
+Example:
+
+```asm
+MOV R0 10
+
+CALL ADD_VALUE
+
+
+HALT
+
+
+ADD_VALUE:
+
+ADD R0 20
+
+RET
+```
+
+Result:
+
+```
+R0 = 30
+```
+
+---
+
+# Stack Instructions
+
+## PUSH
+
+Push value.
+
+```asm
+PUSH R0
+```
+
+---
+
+## POP
+
+Pop value.
+
+```asm
+POP R1
+```
+
+---
+
+# Stack Frame
+
+## ENTER
+
+Create function stack frame.
 
 Syntax:
 
 ```asm
-JE LABEL
+ENTER SIZE
 ```
 
 Example:
 
 ```asm
-CMP R0 10
-JE END
+ENTER 2
 ```
 
-동작:
+Creates two local variables.
 
-```
-if R0 == 10:
-    goto END
+---
+
+## LEAVE
+
+Destroy stack frame.
+
+```asm
+LEAVE
 ```
 
 ---
 
 # Quantum Instructions
 
-QASMX는 Qiskit 기반 Quantum Engine을 사용한다.
+QASMX uses Qiskit as its quantum backend.
 
 ---
 
 ## QALLOC
 
-양자 레지스터를 생성한다.
+Allocate qubits.
 
 Syntax:
 
@@ -306,58 +462,41 @@ Example:
 QALLOC q 2
 ```
 
-결과:
+Creates:
 
 ```
 q[0]
 q[1]
 ```
 
-생성
-
 ---
 
 ## H
 
-Hadamard Gate를 적용한다.
-
-Syntax:
-
-```asm
-H QUBIT
-```
-
-Example:
+Hadamard gate.
 
 ```asm
 H q[0]
 ```
 
-결과:
+Creates superposition.
 
-```
-|0> -> |+>
-```
+[
+|0\rangle \rightarrow
+\frac{|0\rangle+|1\rangle}{\sqrt2}
+]
 
 ---
 
 ## X
 
-Pauli-X Gate를 적용한다.
-
-Syntax:
-
-```asm
-X QUBIT
-```
-
-Example:
+Pauli-X gate.
 
 ```asm
 X q[0]
 ```
 
-동작:
+Changes:
 
 ```
 |0> -> |1>
@@ -367,130 +506,157 @@ X q[0]
 
 ## CX
 
-Controlled-NOT Gate를 적용한다.
-
-Syntax:
-
-```asm
-CX CONTROL TARGET
-```
-
-Example:
+Controlled NOT gate.
 
 ```asm
 CX q[0] q[1]
 ```
 
-동작:
+---
 
-```
-control = 1이면 target 반전
+## QRUN
+
+Execute quantum circuit.
+
+```asm
+QRUN
 ```
 
 ---
 
 ## MEASURE
 
-양자 상태를 측정한다.
+Measure qubit into classical register.
 
 Syntax:
 
 ```asm
-MEASURE
+MEASURE QUBIT REGISTER
 ```
 
 Example:
 
 ```asm
-MEASURE
+MEASURE q[0] R0
+```
+
+Result:
+
+```
+R0 = 0 or 1
 ```
 
 ---
 
-## RUN
+## HALT
 
-양자 회로를 실행한다.
-
-Syntax:
+Stop CPU execution.
 
 ```asm
-RUN
-```
-
-Example:
-
-```asm
-H q[0]
-CX q[0] q[1]
-
-RUN
-```
-
-결과:
-
-```
-{
- '00': 512,
- '11': 512
-}
+HALT
 ```
 
 ---
 
-# Example Program
+# Example
 
-`bell.qasmx`
+Bell State:
 
 ```asm
-; Create Bell State
-
 QALLOC q 2
 
+
 H q[0]
 
 CX q[0] q[1]
 
-RUN
+
+QRUN
+
+
+HALT
 ```
 
-실행 결과:
+Expected result:
 
 ```
 00 ≈ 50%
+
 11 ≈ 50%
 ```
 
 ---
 
-# Instruction List
+# Binary Format
 
-| 명령어     | 설명                |
-| ------- | ----------------- |
-| MOV     | 레지스터에 값 저장        |
-| ADD     | 값 더하기             |
-| SUB     | 값 빼기              |
-| LOAD    | 메모리 읽기            |
-| STORE   | 메모리 저장            |
-| CMP     | 비교                |
-| JMP     | 무조건 점프            |
-| JE      | 조건 점프             |
-| QALLOC  | 양자 레지스터 생성        |
-| H       | Hadamard Gate     |
-| X       | Pauli-X Gate      |
-| CX      | Controlled-X Gate |
-| MEASURE | 측정                |
-| RUN     | 양자 회로 실행          |
+QASMX programs can be compiled into:
+
+```
+.qxb
+```
+
+format.
+
+Flow:
+
+```
+.qasmx
+
+   |
+
+Assembler
+
+   |
+
+.qxb
+
+   |
+
+Loader
+
+   |
+
+CPU
+```
+
+The binary contains:
+
+* Opcode
+* Operand type
+* Operand value
+* Label information
+
+---
+
+# Project Status
+
+Implemented:
+
+* Lexer
+* Parser
+* Instruction system
+* Operand system
+* Virtual CPU
+* Registers
+* Memory
+* Stack
+* Function calls
+* Conditional jumps
+* Quantum instructions
+* Quantum measurement
+* Binary executable format
+* CLI tools
 
 ---
 
 # Future Features
 
-예정 기능:
+Planned:
 
-* CALL / RET 함수 호출
-* Stack
-* Binary executable format
 * Debugger
-* Quantum-Classical 데이터 교환
-* Grover Algorithm Instruction
-* Quantum Error Correction Instruction
+* Disassembler
+* Optimizer
+* Better quantum memory model
+* Quantum algorithm instructions
+* Error correction instructions
+* Hardware quantum backend support
