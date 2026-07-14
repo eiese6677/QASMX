@@ -1,5 +1,7 @@
 # QASMX
 
+[🇰🇷 한국어 README](README_KR.md)
+
 **QASMX (Quantum Assembly Extended)** is a hybrid quantum-classical assembly language and virtual machine.
 
 QASMX combines a classical CPU architecture with a quantum execution engine based on Qiskit.
