@@ -1,29 +1,20 @@
 class Stack:
 
-
     def __init__(self):
 
-        self.data=[]
+        self.data = []
 
-
-
-    def push(self,value):
+    def push(self, value):
 
         self.data.append(value)
 
-
-
     def pop(self):
 
-        if len(self.data)==0:
+        if len(self.data) == 0:
 
-            raise Exception(
-                "Stack empty"
-            )
+            raise Exception("Stack empty")
 
         return self.data.pop()
-
-
 
     def size(self):
 

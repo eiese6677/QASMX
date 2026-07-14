@@ -9,17 +9,13 @@ MAGIC = b"QASM"
 
 class BinaryReader:
 
-
     def __init__(self, filename):
 
         with open(filename, "rb") as f:
 
             self.data = f.read()
 
-
         self.pos = 0
-
-
 
     def read_byte(self):
 
@@ -29,34 +25,21 @@ class BinaryReader:
 
         return value
 
-
-
     def read_int(self):
 
-        value = struct.unpack(
-            "<i",
-            self.data[self.pos:self.pos+4]
-        )[0]
-
+        value = struct.unpack("<i", self.data[self.pos:self.pos + 4])[0]
 
         self.pos += 4
 
         return value
 
-
-
     def read_string(self):
 
         length = self.read_byte()
 
-
-        value = self.data[
-            self.pos:self.pos+length
-        ].decode()
-
+        value = self.data[self.pos:self.pos + length].decode()
 
         self.pos += length
-
 
         return value
 
@@ -64,11 +47,7 @@ class BinaryReader:
 
         type_id = self.read_byte()
 
-
-        operand_type = OperandType(
-            type_id
-        )
-
+        operand_type = OperandType(type_id)
 
         if operand_type == OperandType.REGISTER:
 
@@ -76,55 +55,34 @@ class BinaryReader:
 
             value = f"R{index}"
 
-
-
         elif operand_type == OperandType.IMMEDIATE:
 
-            value = str(
-                self.read_int()
-            )
-
-
+            value = str(self.read_int())
 
         elif operand_type == OperandType.LABEL:
 
             value = self.read_string()
 
-
-
         elif operand_type == OperandType.QUBIT:
 
             value = self.read_string()
 
-
-
         return Operand(value)
-    
+
     def read_instruction(self):
 
-        opcode = Opcode(
-            self.read_byte()
-        )
-
+        opcode = Opcode(self.read_byte())
 
         count = self.read_byte()
 
-
-        args=[]
-
+        args = []
 
         for _ in range(count):
 
-            args.append(
-                self.read_operand()
-            )
+            args.append(self.read_operand())
 
+        return Instruction(opcode, args)
 
-        return Instruction(
-            opcode,
-            args
-        )
-        
     def load(self):
 
         if self.data[:4] != MAGIC:
@@ -132,23 +90,20 @@ class BinaryReader:
 
         self.pos = 5
 
-        labels={}
+        labels = {}
 
-        count=self.read_byte()
+        count = self.read_byte()
 
         for _ in range(count):
 
-            name=self.read_string()
-            pos=self.read_int()
-            labels[name]=pos
+            name = self.read_string()
+            pos = self.read_int()
+            labels[name] = pos
 
-        program=[]
+        program = []
 
         while self.pos < len(self.data):
 
-            program.append(
-                self.read_instruction()
-            )
-
+            program.append(self.read_instruction())
 
         return program, labels

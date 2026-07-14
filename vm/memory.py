@@ -1,15 +1,13 @@
 class Memory:
 
-    def __init__(self,size=1024):
+    def __init__(self, size=1024):
 
-        self.mem=[0]*size
+        self.mem = [0] * size
 
-
-    def read(self,address):
+    def read(self, address):
 
         return self.mem[address]
 
+    def write(self, address, value):
 
-    def write(self,address,value):
-
-        self.mem[address]=value
+        self.mem[address] = value

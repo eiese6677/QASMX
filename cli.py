@@ -8,66 +8,39 @@ from vm.loader import BinaryReader
 from vm.cpu import CPU
 
 
-
 def build(source, output):
 
     with open(source) as f:
 
         code = f.read()
 
-
     lexer = Lexer()
 
-    tokens = lexer.tokenize(
-        code
-    )
-
+    tokens = lexer.tokenize(code)
 
     parser = Parser()
 
-    program = parser.parse(
-        tokens
-    )
+    program = parser.parse(tokens)
 
+    compile(program, output, parser.labels)
 
-    compile(
-        program,
-        output,
-        parser.labels
-    )
-
-
-    print(
-        f"Built {output}"
-    )
-
+    print(f"Built {output}")
 
 
 def run(filename):
 
-    loader = BinaryReader(
-        filename
-    )
-
+    loader = BinaryReader(filename)
 
     program, labels = loader.load()
 
-
     cpu = CPU()
 
-
-    cpu.load(
-        program,
-        labels
-    )
-
+    cpu.load(program, labels)
 
     cpu.run()
 
 
-
 def main():
-
 
     if len(sys.argv) < 2:
 
@@ -84,68 +57,35 @@ Usage:
 
         return
 
-
-
     command = sys.argv[1]
-
-
 
     if command == "build":
 
-
         if len(sys.argv) < 3:
 
-            print(
-                "Missing source file"
-            )
+            print("Missing source file")
 
             return
 
+        source = sys.argv[2]
 
-        source=sys.argv[2]
+        output = source.replace(".qasmx", ".qxb")
 
-
-        output = (
-            source
-            .replace(
-                ".qasmx",
-                ".qxb"
-            )
-        )
-
-
-        build(
-            source,
-            output
-        )
-
-
+        build(source, output)
 
     elif command == "run":
 
-
         if len(sys.argv) < 3:
 
-            print(
-                "Missing qxb file"
-            )
+            print("Missing qxb file")
 
             return
 
-
-        run(
-            sys.argv[2]
-        )
-
-
+        run(sys.argv[2])
 
     else:
 
-        print(
-            "Unknown command:",
-            command
-        )
-
+        print("Unknown command:", command)
 
 
 if __name__ == "__main__":

@@ -1,48 +1,19 @@
 class Lexer:
+    def tokenize(self, source: str) -> list[dict]:
+        """Convert source text into a list of token dicts with line numbers.
 
+        Comments start with ';' and blank lines are ignored.
+        """
+        tokens: list[dict] = []
 
-    def tokenize(self, source):
-
-        tokens=[]
-
-
-        for line_number,line in enumerate(
-            source.splitlines(),
-            start=1
-        ):
-
-
-            line=line.strip()
-
-
-            # 빈 줄
-            if not line:
-                continue
-
-
-            # 주석 제거
-            if ";" in line:
-
-                line=line.split(";")[0]
-
-
-            line=line.strip()
-
+        for line_number, raw_line in enumerate(source.splitlines(), start=1):
+            line = raw_line.partition(";")[0].strip()
 
             if not line:
                 continue
 
+            parts = line.split()
 
-
-            parts=line.split()
-
-
-            tokens.append(
-                {
-                    "line":line_number,
-                    "tokens":parts
-                }
-            )
-
+            tokens.append({"line": line_number, "tokens": parts})
 
         return tokens

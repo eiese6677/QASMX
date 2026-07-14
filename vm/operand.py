@@ -1,4 +1,8 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
 from enum import Enum
+from typing import Any
 
 
 class OperandType(Enum):
@@ -9,102 +13,40 @@ class OperandType(Enum):
     QUBIT = 4
 
 
+REGISTERS = frozenset({"R0", "R1", "R2", "R3", "SP", "BP", "IP"})
 
+
+@dataclass
 class Operand:
+    value: Any
+    type: OperandType | None = None
 
+    def __post_init__(self) -> None:
+        if self.type is None:
+            self.type = self.detect(self.value)
 
-    def __init__(self, value):
+    def detect(self, value: Any) -> OperandType:
+        if isinstance(value, str):
+            if value in REGISTERS:
+                return OperandType.REGISTER
 
-        self.value = value
+            if value.startswith("q["):
+                return OperandType.QUBIT
 
-        self.type = self.detect(value)
-
-
-
-    def detect(self, value):
-
-        if value.startswith("R"):
-
-            return OperandType.REGISTER
-
-
-        if value.startswith("q["):
-
-            return OperandType.QUBIT
-
-
-        if value.lstrip("-").isdigit():
-
-            return OperandType.IMMEDIATE
-
+            if value.lstrip("-").isdigit():
+                return OperandType.IMMEDIATE
 
         return OperandType.LABEL
 
-
-
-    def resolve(self, cpu):
-
+    def resolve(self, cpu: Any) -> Any:
         if self.type == OperandType.REGISTER:
+            return cpu.registers.read(self.value)
 
-            return cpu.registers.read(
-                self.value
-            )
+        if self.type == OperandType.IMMEDIATE:
+            return int(self.value)
 
+        # LABEL and QUBIT return their raw representation
+        return self.value
 
-        elif self.type == OperandType.IMMEDIATE:
-
-            return int(
-                self.value
-            )
-
-
-        elif self.type == OperandType.LABEL:
-
-            return cpu.labels[self.value]
-
-
-        else:
-
-            return self.value
-
-    def write_operand(self,operand):
-
-        self.write_byte(
-            operand.type.value
-        )
-
-        if operand.type == OperandType.REGISTER:
-
-            index=int(
-                operand.value[1:]
-            )
-
-            self.write_byte(
-                index
-            )
-
-        elif operand.type == OperandType.IMMEDIATE:
-
-            self.write_int(
-                int(operand.value)
-            )
-
-        elif operand.type == OperandType.LABEL:
-
-            self.write_string(
-                operand.value
-            )
-
-        elif operand.type == OperandType.QUBIT:
-
-            self.write_string(
-                operand.value
-            )
-
-    def __repr__(self):
-
-        return (
-            f"Operand("
-            f"{self.type.name}, "
-            f"{self.value})"
-        )
+    def __repr__(self) -> str:  # pragma: no cover - simple repr
+        return f"Operand({self.type.name}, {self.value})"

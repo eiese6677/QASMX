@@ -1,52 +1,46 @@
-from vm.instruction import (
-    Opcode,
-    Instruction
-)
+from typing import List, Dict, Any
+
+from vm.instruction import Opcode, Instruction
 from vm.operand import Operand
 
+
 class Parser:
+    def __init__(self) -> None:
+        self.labels: Dict[str, int] = {}
 
+    def parse(self, tokens: List[Dict[str, Any]]) -> List[Instruction]:
+        """Parse token list into Instructions and record label positions."""
 
-    def __init__(self):
-
-        self.labels={}
-
-    def parse(self, tokens):
-
-        program = []
-
-        # 1차: label 위치 계산
+        # First pass: compute label -> instruction index
+        instr_index = 0
         for item in tokens:
-
             parts = item["tokens"]
+            if not parts:
+                continue
 
             if parts[0].endswith(":"):
-                self.labels[parts[0][:-1]] = len(program)
+                self.labels[parts[0][:-1]] = instr_index
             else:
-                program.append(None)
+                instr_index += 1
 
-
-        # 2차: instruction 생성
-        program = []
+        # Second pass: build instructions
+        program: List[Instruction] = []
 
         for item in tokens:
-
             parts = item["tokens"]
+            if not parts:
+                continue
 
             if parts[0].endswith(":"):
                 continue
-            
-            args = [
-                Operand(x)
-                for x in parts[1:]
-            ]
 
-            program.append(
-                Instruction(
-                    Opcode[parts[0]],
-                    args,
-                    item["line"]
-                )
-            )
+            try:
+                opcode = Opcode[parts[0]]
+            except KeyError as exc:
+                raise ValueError(f"Unknown opcode: {parts[0]}") from exc
+
+            args = [Operand(x) for x in parts[1:]]
+
+            program.append(Instruction(opcode, args, item["line"]))
 
         return program

@@ -83,26 +83,21 @@ QASMX는 일반적인 CPU 구조와 Qiskit 기반 양자 회로 실행 엔진을
 ```bash
 pip install -e .
 ````
-
 설치 후:
 
-```bash
 qasmx
 ```
 
 명령어 사용 가능.
 
----
 
 # CLI 사용법
 
 ## 빌드
 
-QASMX 소스를 바이너리 파일로 변환:
 
 ```bash
 qasmx build program.qasmx
-```
 
 생성:
 
@@ -116,7 +111,6 @@ program.qxb
 
 바이너리 실행:
 
-```bash
 qasmx run program.qxb
 ```
 
